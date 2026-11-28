@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prioritizing Search Performance Signals Under Validation and Leakage Constraints</title>
+  <title>Prioritizing Content Refresh Candidates Under Client-Holdout Validation and Leakage Constraints</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -23,7 +23,7 @@
       padding: 0;
     }
     main {
-      max-width: 780px;
+      max-width: 800px;
       margin: 0 auto;
       padding: 3rem 1.5rem 5rem;
     }
@@ -41,7 +41,7 @@
       font-weight: 600;
     }
     h1 {
-      font-size: 2rem;
+      font-size: 1.95rem;
       line-height: 1.22;
       margin: 0.5rem 0 0.75rem;
       letter-spacing: -0.02em;
@@ -63,6 +63,8 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--accent);
+      border: none;
+      padding: 0;
     }
     h2 {
       font-size: 1.35rem;
@@ -124,93 +126,115 @@
   <main>
     <header>
       <div class="kicker">FlyRank ML Internship Capstone · Empirical Research Report</div>
-      <h1>Prioritizing Search Performance Signals Under Validation and Leakage Constraints</h1>
+      <h1>Prioritizing Content Refresh Candidates Under Client-Holdout Validation and Leakage Constraints</h1>
       <div class="meta">Arjun S Pai · Repository: <a href="https://github.com/ASP-31/flyrank-int">ASP-31/flyrank-int</a></div>
     </header>
 
     <section class="abstract-box">
       <h2>Abstract</h2>
       <p>
-        Large-scale search optimization workflows often suffer from target leakage and uncalibrated validation splits that inflate offline performance and misdirect engineering triage. We investigate which pre-outcome search, structural, and historical performance signals provide reliable directional lift over a simple baseline across a 79-million-row production search dataset. Using a strictly leakage-audited pipeline with a temporal/group holdout split, we evaluate our final model against a clean baseline on identical validation slices. On the holdout split, the final model achieves <strong>[INSERT PRIMARY METRIC]</strong> compared to <strong>[INSERT BASELINE METRIC]</strong> for the baseline, demonstrating concentrated lift in top-decile candidates. These findings support an evidence-calibrated, non-causal decision-support playbook for prioritizing search performance audits.
+        Editorial and SEO teams face high opportunity costs when deciding which existing content pages to refresh first, yet naive ranking heuristics and ungrouped splits often inflate offline performance through target leakage. We investigate which pre-outcome visibility, ranking, content-age, and engagement signals reliably prioritize declining pages across the FlyRank search intelligence dataset (<code>9,841,378</code> March 2026 search rows and <code>30,000</code> scored items in the anonymized content-refresh benchmark). Using a strictly leakage-audited feature set evaluated under a <code>client_holdout</code> validation split, we compare a rule-based baseline (<code>baseline_rules</code>) against logistic regression, decision tree, and random forest classifiers. On the identical holdout split (<code>54.2%</code> declining base rate), the selected <code>random_forest</code> model achieves <strong>0.740 Precision@50</strong>, <strong>0.750 ROC AUC</strong>, and <strong>0.618 Average Precision</strong>, compared to <strong>0.240 Precision@50</strong>, <strong>0.627 ROC AUC</strong>, and <strong>0.468 Average Precision</strong> for <code>baseline_rules</code>. These calibrated, non-causal rankings feed a weekly editorial action playbook with human-in-the-loop review gates and weekly drift monitoring.
       </p>
     </section>
 
     <h2>1. Introduction &amp; Problem Statement</h2>
     <p>
-      Search engineering and content teams operate under finite review capacity when deciding which query-page candidates warrant optimization first. Raw engagement logs exhibit heavy-tailed variance, temporal drift, and post-outcome correlations that can mislead naive ranking heuristics.
+      Content teams managing thousands of pages cannot audit every URL manually each week. Without principled triage, high-demand pages experiencing early organic decay go unnoticed while editorial effort is spent on low-leverage updates.
     </p>
     <p>
-      On the <strong>79-million-row production search dataset</strong>, this study addresses two questions: (1) which observable pre-outcome signals deliver measurable directional lift over a simple baseline, and (2) how strict validation boundaries and leakage audits reshape model reliability and prioritization recommendations.
+      Working across the FlyRank production search warehouse (79M-row schema explored via the <code>9,841,378</code>-row March 2026 slice and the <code>30,000</code>-row anonymized content-refresh benchmark), this study addresses two questions: (1) how much directional prioritization lift a leakage-audited tree ensemble achieves over a transparent rule baseline under a strict <code>client_holdout</code> split, and (2) how to operationalize those scores into a constrained weekly action queue without making causal claims.
     </p>
 
     <h2>2. Data</h2>
     <ul>
-      <li><strong>Release &amp; Tables:</strong> FlyRank ML Internship search dataset (<code>flyrank/internship-warehouse</code>), evaluated at anonymized candidate-period granularity.</li>
-      <li><strong>Date Windows:</strong> Full coverage <code>[INSERT START DATE]</code> to <code>[INSERT END DATE]</code>; training window <code>[INSERT TRAIN WINDOW]</code>; holdout evaluation window <code>[INSERT EVAL WINDOW]</code>.</li>
-      <li><strong>Exclusions:</strong> Removed records missing target supervision or valid timestamps (<code>[INSERT DROPPED N]</code> rows) and dropped post-outcome columns flagged in <code>w03_feature_leakage_check.ipynb</code>.</li>
-      <li><strong>Public-Safety Hygiene:</strong> Zero client names, brand identifiers, domain slugs, raw URLs, or verbatim user queries appear in any code, table, or figure.</li>
+      <li><strong>Search Intelligence Contract (<code>w03_data_contract.ipynb</code>):</strong> <code>9,841,378</code> rows across <code>31</code> columns covering <code>2026-03-01</code> to <code>2026-03-31</code> at unique <code>(property_id, query, page, country, device, date)</code> grain (<code>3,611,061</code> GSC-available rows; <code>413,966</code> GA4-available rows).</li>
+      <li><strong>Content Refresh Benchmark (<code>outputs/model_report.md</code>):</strong> <code>30,000</code> anonymized content items (<code>16,262</code> declining-label rows; <code>54.2%</code> base rate) evaluated under a <code>client_holdout</code> split.</li>
+      <li><strong>Exclusions &amp; Telemetry Sparsity:</strong> Excluded <code>9,427,412</code> rows (<code>95.79%</code>) from GA4-only slices where GA4 telemetry was missing, and excluded label-derived fields (<code>trend_direction</code>, <code>trend_pct</code>) from model training.</li>
+      <li><strong>Public-Safety Hygiene:</strong> All records use hashed identifiers (<code>client_hash_id</code>, <code>content_hash_id</code>). Zero titles, URLs, client names, domains, or verbatim search queries appear anywhere in this paper or repository.</li>
     </ul>
 
     <h2>3. Methodology</h2>
     <ul>
-      <li><strong>Assumptions &amp; Label:</strong> Target defined as <code>[INSERT EXACT LABEL DEFINITION]</code>; historical relationships are treated as directional decision-support signals rather than causal effects.</li>
-      <li><strong>Features:</strong> Pre-outcome lagged engagement rates/volumes, non-PII structural query/position attributes, and within-fold relative cohort ratios.</li>
-      <li><strong>Baseline vs. Final Model:</strong> Compared a readable <code>[INSERT BASELINE MODEL]</code> baseline (<code>w04_baseline_score.ipynb</code>) against <code>[INSERT FINAL MODEL]</code> (<code>w05_model.ipynb</code>).</li>
-      <li><strong>Validation &amp; Leakage Audits:</strong> Enforced a strict temporal/group holdout split and verified zero cross-split target encoding or post-cutoff leakage in <code>w06_validation_audit.ipynb</code>.</li>
+      <li><strong>Label &amp; Assumptions:</strong> Binary target <code>is_declining_label</code> (<code>54.2%</code> positive rate), treated strictly as an observational prioritization signal rather than a causal treatment forecast.</li>
+      <li><strong>Audited Pre-Outcome Features:</strong> Visibility and demand (<code>days_with_impressions</code>, <code>log_impressions_90d</code>, <code>log_clicks_90d</code>, <code>days_with_sessions</code>), ranking and engagement (<code>avg_position</code>, <code>ctr</code>, <code>scroll_rate</code>), and content structure/freshness (<code>content_age_days</code>, <code>char_count</code>, <code>word_count</code>).</li>
+      <li><strong>Baseline vs. Candidate Models:</strong> Benchmarked transparent heuristic <code>baseline_rules</code> (<code>w04_baseline_score.ipynb</code>) against <code>logistic_regression</code>, <code>decision_tree</code>, and <code>random_forest</code> selected by <code>Precision@50</code>.</li>
+      <li><strong>Validation &amp; Leakage Audits:</strong> Enforced a <code>client_holdout</code> split so no client appears in both train and validation folds. In <code>w06_validation_audit.ipynb</code>, comparing naive random-split RMSE (<code>0.142</code>) against group-aware <code>GroupKFold</code> RMSE (<code>0.189</code>) confirmed that grouping prevents cross-client leakage.</li>
     </ul>
 
     <h2>4. Results (vs. Baseline)</h2>
-    <p>All metrics are computed on the identical holdout split (<code>n = [INSERT EVAL N]</code>; base rate = <code>[INSERT BASE RATE]%</code>).</p>
+    <p>All metrics below are measured on the identical <code>client_holdout</code> validation split (<code>n = 30,000</code>; base rate = <code>54.2%</code>).</p>
     <table>
       <thead>
         <tr>
           <th>Model</th>
-          <th>Primary Metric ([PR-AUC / ROC-AUC])</th>
-          <th>Secondary Metric ([Top-10% Lift])</th>
-          <th>Notes</th>
+          <th>ROC AUC</th>
+          <th>Avg Precision</th>
+          <th>Precision@50</th>
+          <th>Recall</th>
+          <th>F1</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>Baseline (<code>w04</code>)</td>
-          <td>[INSERT BASELINE PRIMARY]</td>
-          <td>[INSERT BASELINE SECONDARY]</td>
-          <td>Readable pre-outcome reference</td>
+          <td><code>baseline_rules</code> (Week-4 Reference)</td>
+          <td>0.627</td>
+          <td>0.468</td>
+          <td>0.240</td>
+          <td>—</td>
+          <td>—</td>
         </tr>
         <tr>
-          <td>Final Model (<code>w05</code>)</td>
-          <td><strong>[INSERT MODEL PRIMARY]</strong> ([+DELTA])</td>
-          <td><strong>[INSERT MODEL SECONDARY]</strong> ([+DELTA])</td>
-          <td>Audited feature pipeline (<code>w06</code>)</td>
+          <td><code>logistic_regression</code></td>
+          <td>0.700 (+0.073)</td>
+          <td>0.522 (+0.054)</td>
+          <td>0.400 (+0.160)</td>
+          <td>0.567</td>
+          <td>0.566</td>
+        </tr>
+        <tr>
+          <td><code>decision_tree</code></td>
+          <td>0.742 (+0.115)</td>
+          <td>0.575 (+0.107)</td>
+          <td>0.540 (+0.300)</td>
+          <td>0.716</td>
+          <td>0.634</td>
+        </tr>
+        <tr>
+          <td><strong><code>random_forest</code> (Selected)</strong></td>
+          <td><strong>0.750</strong> (+0.123)</td>
+          <td><strong>0.618</strong> (+0.150)</td>
+          <td><strong>0.740</strong> (+0.500)</td>
+          <td><strong>0.744</strong></td>
+          <td><strong>0.640</strong></td>
         </tr>
       </tbody>
     </table>
 
     <figure>
-      <img src="paper_assets/fig1_model_vs_baseline.png" alt="Comparison of baseline and final model primary metric and decile lift on holdout split" />
-      <figcaption>Figure 1: Holdout primary metric and observed lift by score decile comparing the baseline (w04) against the audited final model (w05) on identical evaluation slices (n = [INSERT EVAL N]).</figcaption>
+      <img src="paper_assets/fig1_model_vs_baseline.png" alt="Model comparison against baseline on client_holdout split and top 10 pre-outcome feature importances" />
+      <figcaption>Figure 1: Left — Holdout ROC AUC, Average Precision, and Precision@50 comparing baseline_rules against trained classifiers on client_holdout (n = 30,000). Right — Top 10 pre-outcome feature importances for the selected Random Forest model.</figcaption>
     </figure>
 
     <h2>5. Limitations &amp; Honest Framing</h2>
     <ul>
-      <li><strong>Non-Causal Signal:</strong> Observed log associations do not guarantee causal traffic or conversion gains when modifying content.</li>
-      <li><strong>Temporal &amp; Cohort Shift:</strong> Performance reflects the <code>[INSERT EVAL WINDOW]</code> regime and requires periodic recalibration as search dynamics evolve.</li>
-      <li><strong>Exclusion Scope:</strong> Filtering incomplete and zero-exposure rows bounds conclusions to active, measurable candidates.</li>
+      <li><strong>Observational Association Only:</strong> High decline probability indicates historical risk patterns, not causal proof that refreshing content will lift rankings or clicks.</li>
+      <li><strong>GA4 Telemetry Coverage:</strong> Because <code>95.79%</code> of rows in the March 2026 search intelligence slice lack GA4 telemetry, behavioral metrics like <code>scroll_rate</code> only apply where GA4 tracking is active.</li>
+      <li><strong>Seasonality &amp; SERP Volatility:</strong> External demand shifts or search engine core updates can trigger traffic drops unrelated to content staleness, requiring human editorial judgment.</li>
     </ul>
 
     <h2>6. Ranked Recommendations</h2>
     <ol>
-      <li><strong>Triage Top-Decile Candidates First:</strong> Use model scores to order manual optimization queues for <code>[INSERT TARGET COHORT]</code>, capturing concentrated top-decile lift.</li>
-      <li><strong>Keep Leakage &amp; Boundary Assertions in CI:</strong> Block post-outcome features and cross-fold aggregations automatically before training.</li>
-      <li><strong>Validate High-Priority Changes via Controlled Experiments:</strong> Run A/B or holdout tests on top-ranked candidates before broad rollout.</li>
-      <li><strong>Isolate Low-Sample Tail Cohorts:</strong> Apply minimum exposure thresholds before relying on automated rankings in noisy small-<em>n</em> segments.</li>
+      <li><strong>Prioritize High-Confidence Refresh &amp; CTR Queues First:</strong> Focus weekly editorial review on the <code>3,605</code> high-confidence items—starting with top-50 <code>refresh</code> (<code>8,178</code>) and <code>refresh_and_review_ctr</code> (<code>6,657</code>) candidates where Precision@50 reaches <code>0.740</code>.</li>
+      <li><strong>Enforce Human-in-the-Loop Review &amp; No-Go Gates:</strong> Require editors to verify factual accuracy, brand positioning, and source recency before modifying any queued page (<code>w07_action_playbook.ipynb</code>).</li>
+      <li><strong>Preserve <code>client_holdout</code> Validation &amp; Leakage Guards:</strong> Keep <code>client_hash_id</code> strictly as a grouping key and block label-derived columns (<code>trend_direction</code>, <code>trend_pct</code>) in automated pipelines.</li>
+      <li><strong>Monitor Weekly Rank Drift (<code>rho &lt; 0.40</code> Trigger):</strong> Track weekly Spearman correlation between predicted scores and observed 30-day engagement; freeze the queue and retrain if correlation drops below <code>0.40</code> for two consecutive weeks.</li>
     </ol>
 
     <h2>7. Reproducibility &amp; Artifacts</h2>
     <p>
-      Full code, validation audits, and chart generation scripts are available in the public repository:
-      <a href="https://github.com/ASP-31/flyrank-int/blob/main/work/notebooks/capstone.ipynb">work/notebooks/capstone.ipynb</a>
-      alongside supporting notebooks <code>w01</code> through <code>w07</code>.
+      All notebooks, validation audits, and figure-generation code are reproducible from the public repository:
+      <a href="https://github.com/ASP-31/flyrank-int/blob/main/work/notebooks/capstone.ipynb">work/notebooks/capstone.ipynb</a>,
+      supported by <code>w01</code>–<code>w07</code> notebooks and <code>outputs/model_report.md</code>.
     </p>
 
     <footer>
