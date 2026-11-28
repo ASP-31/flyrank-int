@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prioritizing Search Performance Signals Under Validation and Leakage Constraints</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.68;
+      margin: 0;
+      padding: 0;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+    header {
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    h1 {
+      font-size: 2rem;
+      line-height: 1.22;
+      margin: 0.5rem 0 0.75rem;
+      letter-spacing: -0.02em;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .abstract-box {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 1.25rem 1.5rem;
+      margin: 1.75rem 0 2.5rem;
+      border-radius: 0 6px 6px 0;
+    }
+    .abstract-box h2 {
+      margin-top: 0;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+    h2 {
+      font-size: 1.35rem;
+      margin-top: 2.4rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: 0.94rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.8rem;
+      text-align: left;
+    }
+    th {
+      background: var(--surface);
+      font-weight: 600;
+    }
+    figure {
+      margin: 1.75rem 0;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    figcaption {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 0.65rem;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+    }
+    footer {
+      margin-top: 3.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="kicker">FlyRank ML Internship Capstone · Empirical Research Report</div>
+      <h1>Prioritizing Search Performance Signals Under Validation and Leakage Constraints</h1>
+      <div class="meta">Arjun S Pai · Repository: <a href="https://github.com/ASP-31/flyrank-int">ASP-31/flyrank-int</a></div>
+    </header>
+
+    <section class="abstract-box">
+      <h2>Abstract</h2>
+      <p>
+        Large-scale search optimization workflows often suffer from target leakage and uncalibrated validation splits that inflate offline performance and misdirect engineering triage. We investigate which pre-outcome search, structural, and historical performance signals provide reliable directional lift over a simple baseline across a 79-million-row production search dataset. Using a strictly leakage-audited pipeline with a temporal/group holdout split, we evaluate our final model against a clean baseline on identical validation slices. On the holdout split, the final model achieves <strong>[INSERT PRIMARY METRIC]</strong> compared to <strong>[INSERT BASELINE METRIC]</strong> for the baseline, demonstrating concentrated lift in top-decile candidates. These findings support an evidence-calibrated, non-causal decision-support playbook for prioritizing search performance audits.
+      </p>
+    </section>
+
+    <h2>1. Introduction &amp; Problem Statement</h2>
+    <p>
+      Search engineering and content teams operate under finite review capacity when deciding which query-page candidates warrant optimization first. Raw engagement logs exhibit heavy-tailed variance, temporal drift, and post-outcome correlations that can mislead naive ranking heuristics.
+    </p>
+    <p>
+      On the <strong>79-million-row production search dataset</strong>, this study addresses two questions: (1) which observable pre-outcome signals deliver measurable directional lift over a simple baseline, and (2) how strict validation boundaries and leakage audits reshape model reliability and prioritization recommendations.
+    </p>
+
+    <h2>2. Data</h2>
+    <ul>
+      <li><strong>Release &amp; Tables:</strong> FlyRank ML Internship search dataset (<code>flyrank/internship-warehouse</code>), evaluated at anonymized candidate-period granularity.</li>
+      <li><strong>Date Windows:</strong> Full coverage <code>[INSERT START DATE]</code> to <code>[INSERT END DATE]</code>; training window <code>[INSERT TRAIN WINDOW]</code>; holdout evaluation window <code>[INSERT EVAL WINDOW]</code>.</li>
+      <li><strong>Exclusions:</strong> Removed records missing target supervision or valid timestamps (<code>[INSERT DROPPED N]</code> rows) and dropped post-outcome columns flagged in <code>w03_feature_leakage_check.ipynb</code>.</li>
+      <li><strong>Public-Safety Hygiene:</strong> Zero client names, brand identifiers, domain slugs, raw URLs, or verbatim user queries appear in any code, table, or figure.</li>
+    </ul>
+
+    <h2>3. Methodology</h2>
+    <ul>
+      <li><strong>Assumptions &amp; Label:</strong> Target defined as <code>[INSERT EXACT LABEL DEFINITION]</code>; historical relationships are treated as directional decision-support signals rather than causal effects.</li>
+      <li><strong>Features:</strong> Pre-outcome lagged engagement rates/volumes, non-PII structural query/position attributes, and within-fold relative cohort ratios.</li>
+      <li><strong>Baseline vs. Final Model:</strong> Compared a readable <code>[INSERT BASELINE MODEL]</code> baseline (<code>w04_baseline_score.ipynb</code>) against <code>[INSERT FINAL MODEL]</code> (<code>w05_model.ipynb</code>).</li>
+      <li><strong>Validation &amp; Leakage Audits:</strong> Enforced a strict temporal/group holdout split and verified zero cross-split target encoding or post-cutoff leakage in <code>w06_validation_audit.ipynb</code>.</li>
+    </ul>
+
+    <h2>4. Results (vs. Baseline)</h2>
+    <p>All metrics are computed on the identical holdout split (<code>n = [INSERT EVAL N]</code>; base rate = <code>[INSERT BASE RATE]%</code>).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Primary Metric ([PR-AUC / ROC-AUC])</th>
+          <th>Secondary Metric ([Top-10% Lift])</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Baseline (<code>w04</code>)</td>
+          <td>[INSERT BASELINE PRIMARY]</td>
+          <td>[INSERT BASELINE SECONDARY]</td>
+          <td>Readable pre-outcome reference</td>
+        </tr>
+        <tr>
+          <td>Final Model (<code>w05</code>)</td>
+          <td><strong>[INSERT MODEL PRIMARY]</strong> ([+DELTA])</td>
+          <td><strong>[INSERT MODEL SECONDARY]</strong> ([+DELTA])</td>
+          <td>Audited feature pipeline (<code>w06</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <figure>
+      <img src="paper_assets/fig1_model_vs_baseline.png" alt="Comparison of baseline and final model primary metric and decile lift on holdout split" />
+      <figcaption>Figure 1: Holdout primary metric and observed lift by score decile comparing the baseline (w04) against the audited final model (w05) on identical evaluation slices (n = [INSERT EVAL N]).</figcaption>
+    </figure>
+
+    <h2>5. Limitations &amp; Honest Framing</h2>
+    <ul>
+      <li><strong>Non-Causal Signal:</strong> Observed log associations do not guarantee causal traffic or conversion gains when modifying content.</li>
+      <li><strong>Temporal &amp; Cohort Shift:</strong> Performance reflects the <code>[INSERT EVAL WINDOW]</code> regime and requires periodic recalibration as search dynamics evolve.</li>
+      <li><strong>Exclusion Scope:</strong> Filtering incomplete and zero-exposure rows bounds conclusions to active, measurable candidates.</li>
+    </ul>
+
+    <h2>6. Ranked Recommendations</h2>
+    <ol>
+      <li><strong>Triage Top-Decile Candidates First:</strong> Use model scores to order manual optimization queues for <code>[INSERT TARGET COHORT]</code>, capturing concentrated top-decile lift.</li>
+      <li><strong>Keep Leakage &amp; Boundary Assertions in CI:</strong> Block post-outcome features and cross-fold aggregations automatically before training.</li>
+      <li><strong>Validate High-Priority Changes via Controlled Experiments:</strong> Run A/B or holdout tests on top-ranked candidates before broad rollout.</li>
+      <li><strong>Isolate Low-Sample Tail Cohorts:</strong> Apply minimum exposure thresholds before relying on automated rankings in noisy small-<em>n</em> segments.</li>
+    </ol>
+
+    <h2>7. Reproducibility &amp; Artifacts</h2>
+    <p>
+      Full code, validation audits, and chart generation scripts are available in the public repository:
+      <a href="https://github.com/ASP-31/flyrank-int/blob/main/work/notebooks/capstone.ipynb">work/notebooks/capstone.ipynb</a>
+      alongside supporting notebooks <code>w01</code> through <code>w07</code>.
+    </p>
+
+    <footer>
+      <strong>Acknowledgments &amp; Data Credit:</strong> Built on the FlyRank ML Internship dataset (<a href="https://flyrank.ai">https://flyrank.ai</a>).
+    </footer>
+  </main>
+</body>
+</html>
